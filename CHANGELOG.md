@@ -2,6 +2,15 @@
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-0.10.7'></a>
+## 0.10.7 (2026-12-08)
+
+### Other changes
+
+- Update to [Safir 16.0.0](https://github.com/lsst-sqre/safir/releases/tag/16.0.0), which is now the minimum supported version. Safir 16 switched all of its interfaces from HTTPX to [HTTPX2](https://pydantic.dev/docs/httpx2/get-started/migration/) because HTTPX is no longer publicly maintained. Squarebot only receives requests from Slack and produces messages to Kafka; it makes no outbound HTTP requests, so no application code changed and there is no change in behavior. The differences that operators see in services that do make requests with HTTPX2 (TLS certificates verified against the operating system's trust store rather than the certifi bundle, loggers named `httpx2` and `httpcore2`, and a default `User-Agent` of `python-httpx2`) therefore do not come into play here. The Docker image does now include `httpx2`, `httpcore2`, and `truststore` as dependencies of Safir. The published `rubin-squarebot` client package depends only on Pydantic and is unaffected.
+
+- Update pinned dependencies, including FastAPI 0.165.2, Uvicorn 0.56.0, faststream 0.7.9, faststream-fastapi 1.5.0, aiokafka 0.15.0, and uv 0.13.13 (in the Dockerfile, CI, and pre-commit configuration as well as `uv.lock`). This also picks up filelock 4.3.3, which includes the fixes for the open Dependabot security alerts for filelock. filelock is only used by the development tooling and is not part of the Docker image.
+
 <a id='changelog-0.10.6'></a>
 ## 0.10.6 (2026-11-19)
 

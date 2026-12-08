@@ -9,7 +9,7 @@ import pytest
 import pytest_asyncio
 from asgi_lifespan import LifespanManager
 from faststream_fastapi import FastStreamAPI
-from httpx import ASGITransport, AsyncClient
+from httpx2 import ASGITransport, AsyncClient
 
 from squarebot import main
 
@@ -27,14 +27,8 @@ async def app() -> AsyncIterator[FastStreamAPI]:
 
 
 @pytest_asyncio.fixture
-async def http_client() -> AsyncIterator[AsyncClient]:
-    async with AsyncClient() as client:
-        yield client
-
-
-@pytest_asyncio.fixture
 async def client(app: FastStreamAPI) -> AsyncIterator[AsyncClient]:
-    """Return an ``httpx.AsyncClient`` configured to talk to the test app."""
+    """Return an ``httpx2.AsyncClient`` configured to talk to the test app."""
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="https://example.com/"
     ) as client:
