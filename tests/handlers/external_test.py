@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from aiokafka import AIOKafkaConsumer
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from rubin.squarebot.models.kafka import (
     SquarebotSlackAppMentionValue,

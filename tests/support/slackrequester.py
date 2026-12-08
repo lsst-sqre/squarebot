@@ -8,7 +8,7 @@ import json
 from time import time
 from typing import Any
 
-from httpx import AsyncClient, Response
+from httpx2 import AsyncClient, Response
 
 from squarebot.config import config
 from squarebot.services.slack import SlackService
