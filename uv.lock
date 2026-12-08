@@ -2654,7 +2654,7 @@ requires-dist = [
     { name = "pydantic-settings", specifier = ">=2.14.2" },
     { name = "python-multipart" },
     { name = "rubin-squarebot", editable = "client" },
-    { name = "safir", specifier = ">=13" },
+    { name = "safir", specifier = ">=16.0.0" },
     { name = "starlette" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
 ]
