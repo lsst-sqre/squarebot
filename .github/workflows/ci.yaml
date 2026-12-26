@@ -26,6 +26,10 @@ env:
   release:
     types: [published]
 
+# Jobs get a read-only token by default. A job that needs more declares it.
+permissions:
+  contents: read
+
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -33,6 +37,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@v10.3.3
@@ -50,6 +56,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # full history for setuptools_scm
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@v10.3.3
@@ -69,6 +76,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # full history for setuptools_scm
+          persist-credentials: false
 
       # The client_test_compat and client_test_oldest sessions create their own
       # uv-backed virtualenvs for specific Python versions, so make those
@@ -107,6 +115,7 @@ jobs:
         with:
           # Ensure the documentation gets the right version.
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@v10.3.3
@@ -152,7 +161,13 @@ jobs:
       group: docker
       queue: max
     needs: [lint, test]
-    secrets: inherit
+    # The called workflow declares these permissions, so the caller has to
+    # grant all of them. packages: write pushes the image to ghcr.io.
+    permissions:
+      actions: write
+      contents: read
+      packages: write
+      statuses: read
     uses: lsst-sqre/multiplatform-build-and-push/.github/workflows/build.yaml@v4
     with:
       images: ghcr.io/${{ github.repository }}
@@ -175,6 +190,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # full history for setuptools_scm
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@v10.3.3
@@ -203,6 +219,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # full history for setuptools_scm
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@v10.3.3
