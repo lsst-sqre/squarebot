@@ -100,12 +100,11 @@ jobs:
           client_test_compat
           client_test_oldest
 
+  # Builds the documentation and hands the HTML to the docs-upload job as an
+  # artifact. This job runs the Sphinx build, so it holds only a read-only
+  # token.
   docs:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-      pull-requests: write
     env:
       HAS_OOK_TOKEN: ${{ secrets.OOK_TOKEN != '' }}
     timeout-minutes: 15
@@ -139,10 +138,41 @@ jobs:
         env:
           OOK_TOKEN: ${{ secrets.OOK_TOKEN }}
 
-      # Only attempt documentation uploads for long-lived branches, tagged
-      # releases, and pull requests from ticket branches.  This avoids version
-      # clutter in the docs and failures when a PR doesn't have access to
-      # secrets.
+      - name: Store the built documentation
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs
+          path: docs/_build/html
+          if-no-files-found: error
+          retention-days: 7
+
+  # Uploads the HTML built by the docs job. This job checks out nothing and
+  # runs no project code: it only downloads the artifact and uploads it.
+  #
+  # Only attempt documentation uploads for long-lived branches, tagged
+  # releases, and pull requests from ticket branches.  This avoids version
+  # clutter in the docs and failures when a PR can't authenticate to
+  # Docverse.
+  docs-upload:
+    name: Upload docs
+    runs-on: ubuntu-latest
+    needs: [docs]
+    permissions:
+      id-token: write # authenticates the upload to Docverse
+      pull-requests: write # comments on the pull request with edition links
+    timeout-minutes: 15
+    if: >
+      github.event_name != 'merge_group'
+      && (github.event_name != 'pull_request'
+        || startsWith(github.head_ref, 'tickets/'))
+
+    steps:
+      - name: Download the built documentation
+        uses: actions/download-artifact@v8
+        with:
+          name: docs
+          path: docs/_build/html
+
       - name: Upload to Docverse
         uses: lsst-sqre/docverse-upload@v2
         with:
@@ -151,10 +181,6 @@ jobs:
           dir: "docs/_build/html"
           github-token: ${{ github.token }}
           comment-on-pr: "true"
-        if: >
-          github.event_name != 'merge_group'
-          && (github.event_name != 'pull_request'
-            || startsWith(github.head_ref, 'tickets/'))
 
   build:
     concurrency:
