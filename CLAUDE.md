@@ -83,8 +83,10 @@ run via `uv run --only-group=nox nox` — **there is no bare `nox` on PATH.** Th
 - **Docker:** uv-based multi-stage build on `python:3.14-slim-bookworm`
   (`COPY --from=ghcr.io/astral-sh/uv`, frozen `uv sync`, non-root `appuser`,
   runtime `uvicorn squarebot.main:app` on port 8080).
-- **CI:** GitHub Actions use `astral-sh/setup-uv` + `uv run --only-group=nox nox`;
-  the client publishes to PyPI on `release` (`working-directory: client`).
+- **CI:** GitHub Actions use `astral-sh/setup-uv` + `uv run --only-group=nox nox`.
+  Actions are pinned by commit SHA (Dependabot updates the pins). On `release`,
+  the `pypi-publish` job uploads the client package built by `test-package` to
+  PyPI, after approval in the `pypi` environment.
 - **Changelog:** scriv fragments under `changelog.d/`.
 
 ## Validation reference
