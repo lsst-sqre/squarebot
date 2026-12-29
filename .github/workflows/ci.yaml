@@ -237,8 +237,16 @@ jobs:
       # dist/, so this can't use the build-and-publish-to-pypi action with
       # working-directory=client (the action's publish step would look in
       # client/dist/ and find nothing).
+      #
+      # With SOURCE_DATE_EPOCH, the files in the wheel carry the date of the
+      # commit and not the time of the build, so two builds of one commit
+      # with the same build tools give an identical wheel. setuptools does
+      # not apply it to the sdist.
       - name: Build the client package
-        run: uv build --no-sources --package rubin-squarebot
+        run: |
+          SOURCE_DATE_EPOCH="$(git log -1 --pretty=%ct)"
+          export SOURCE_DATE_EPOCH
+          uv build --no-sources --package rubin-squarebot
 
       # The pypi-publish job waits for approval of the pypi environment, so
       # the artifact has to outlive that wait.
