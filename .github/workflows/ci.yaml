@@ -211,12 +211,12 @@ jobs:
             || startsWith(github.head_ref, 'tickets/')
             || startsWith(github.head_ref, 't/') }}
 
-  # Builds the rubin-squarebot sdist and wheel and stores them as an artifact.
-  # This runs on every CI run, not just releases, so a packaging problem shows
-  # up on the pull request. On a release, the artifact stored here is what the
-  # pypi-publish job uploads: the release is not built a second time. The
-  # build runs the project's build backend, so this job holds only a read-only
-  # token.
+  # Builds the rubin-squarebot sdist and wheel, stores them as an artifact and
+  # checks them. This runs on every CI run, not just releases, so a packaging
+  # problem shows up on the pull request. On a release, the artifact stored
+  # here is what the pypi-publish job uploads: the release is not built a
+  # second time. The build runs the project's build backend, so this job holds
+  # only a read-only token.
   test-package:
     name: Test PyPI package build
     runs-on: ubuntu-latest
@@ -257,6 +257,16 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 30
+
+      # The remaining checks run tools that the build does not need, so they
+      # come after the distribution is stored and cannot change the files
+      # that get published. A failed check still fails this job, which the
+      # pypi-publish job needs. The tools are pinned through uv.lock.
+      - name: Check the contents of the wheel
+        run: uv run --locked --only-group=packaging check-wheel-contents dist/*.whl
+
+      - name: Check the package metadata and README
+        run: uv run --locked --only-group=packaging twine check --strict dist/*
 
   # Uploads the distribution built by the test-package job. This job checks
   # out nothing and runs no project code: it only downloads the artifact and
