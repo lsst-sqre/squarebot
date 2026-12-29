@@ -104,6 +104,14 @@ Open the workflow run for the release, select :guilabel:`Review deployments`, an
 The ``pypi`` environment only accepts deployments from version tags.
 The Docker image doesn't wait for this approval.
 
+The :guilabel:`Test PyPI package build` job builds the package with the build tools pinned in :file:`uv.lock` and then checks the sdist and wheel (see :ref:`dev-packaging`).
+If the build or one of the checks fails, the :guilabel:`Upload release to PyPI` job is skipped: there is no deployment to approve and nothing is uploaded to PyPI.
+The Docker image doesn't depend on the package build and is still published.
+
+If the failure has nothing to do with the package itself, such as a package download that failed, re-run the failed job.
+Otherwise, fix the problem on ``main`` and release the next version, since the tag of the failed release can't be moved.
+The same job runs on every pull request and on every push to ``main``, so a problem with the package normally shows up before a release is tagged.
+
 .. _backport-release:
 
 Backport releases

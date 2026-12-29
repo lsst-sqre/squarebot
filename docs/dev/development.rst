@@ -182,6 +182,48 @@ To see a listing of specific nox sessions, run:
 
          uv run --only-group=nox nox --list
 
+.. _dev-packaging:
+
+Building the client package
+===========================
+
+The ``rubin-squarebot`` client is the package that is published to PyPI.
+To build its sdist and wheel and check them, run the ``packaging`` session:
+
+.. tab-set::
+
+   .. tab-item:: In venv
+      :sync: venv
+
+      .. code-block:: sh
+
+         nox -s packaging
+
+   .. tab-item:: Without pre-installation
+      :sync: uv
+
+      .. code-block:: sh
+
+         uv run --only-group=nox nox -s packaging
+
+The session runs the same build and checks as the :guilabel:`Test PyPI package build` job of the GitHub Actions CI workflow, which builds the package that a release uploads to PyPI:
+
+- It builds the sdist and wheel into :file:`dist` with ``uv build``, which accepts only the build tools that are pinned with hashes in :file:`uv.lock`.
+- It checks the wheel with ``check-wheel-contents`` and checks the metadata and README of the sdist and wheel with ``twine check --strict``.
+
+The files in the wheel are dated by the last commit rather than by the time of the build, so building the same commit again with the same build tools gives an identical wheel.
+The sdist differs from one build to the next.
+
+The tools come from two dependency groups:
+
+- The ``build`` group in :file:`client/pyproject.toml` repeats the ``requires`` list of the ``[build-system]`` table in the same file, so that :file:`uv.lock` pins the build tools (setuptools, setuptools_scm, and wheel) and their dependencies.
+  Keep the two lists the same.
+  If you change ``build-system.requires``, make the same change in the ``build`` group and run ``uv lock``.
+  The build fails if it needs a package that the ``build`` group doesn't pin.
+- The ``packaging`` group in the root :file:`pyproject.toml` provides ``check-wheel-contents`` and ``twine``.
+
+Both groups are pinned in :file:`uv.lock`, so their versions change only when the locked dependencies are updated (see :ref:`dev-update-deps`).
+
 .. _dev-update-deps:
 
 Updating dependencies
@@ -195,6 +237,11 @@ To upgrade the locked dependencies and the pre-commit hooks, run:
    make update-deps
 
 To upgrade the dependencies and re-sync your local environment in one step, run ``make update`` (which runs ``make update-deps`` followed by ``make init``).
+
+``make update-deps`` is how every pin in :file:`uv.lock` moves, including the build tools and package checks used to build the client package (see :ref:`dev-packaging`).
+Dependabot updates only the GitHub Actions and the Docker base image for this repository.
+The command also sets the uv version that the GitHub Actions workflows (``UV_VERSION``) and the :file:`Dockerfile` install to the uv release that :file:`uv.lock` pins.
+A new release of uv or of a build tool is therefore used to build a release only after it has gone through a pull request that updates :file:`uv.lock`.
 
 Building documentation
 ======================

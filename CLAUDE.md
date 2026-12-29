@@ -44,6 +44,9 @@ run via `uv run --only-group=nox nox` — **there is no bare `nox` on PATH.** Th
   other pre-commit hooks.
 - `make typing` / `uv run --only-group=nox nox -s typing` — mypy (strict).
 - `uv run --only-group=nox nox -s docs` — build the Sphinx docs incl. OpenAPI.
+- `uv run --only-group=nox nox -s packaging` — build the `rubin-squarebot`
+  sdist and wheel with the pinned build tools and check them (the same build
+  and checks as the `test-package` CI job).
 - `make run` — run the app in dev mode against a testcontainers broker.
 - Single test: `uv run --only-group=nox nox -s test -- tests/handlers/external_test.py::test_x`
   (posarg paths are relative to the repo root; `testpaths = ["tests"]`).
@@ -87,6 +90,14 @@ run via `uv run --only-group=nox nox` — **there is no bare `nox` on PATH.** Th
   Actions are pinned by commit SHA (Dependabot updates the pins). On `release`,
   the `pypi-publish` job uploads the client package built by `test-package` to
   PyPI, after approval in the `pypi` environment.
+- **Packaging:** `test-package` builds `rubin-squarebot` with
+  `--require-hashes` against the build tools that `uv.lock` pins through the
+  `build` dependency group in `client/pyproject.toml`. **Keep that group
+  identical to `[build-system] requires` in the same file** and run `uv lock`
+  after changing either; a build requirement that isn't pinned fails the
+  build. The root `packaging` group pins `check-wheel-contents` and `twine`,
+  which check the built sdist and wheel. All of these pins move only with
+  `make update-deps`.
 - **Changelog:** scriv fragments under `changelog.d/`.
 
 ## Validation reference
