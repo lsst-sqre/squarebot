@@ -232,6 +232,18 @@ jobs:
         with:
           version: ${{ env.UV_VERSION }}
 
+      # The build tools (setuptools, setuptools_scm, wheel and what they
+      # depend on) are pinned with hashes in uv.lock through the "build"
+      # dependency group of rubin-squarebot (client/pyproject.toml), the
+      # package that is built here. This step writes those pins to a
+      # constraints file, and the build below fails if it needs a package
+      # that is not pinned there or whose hash differs.
+      - name: Write the build constraints
+        run: >
+          uv export --locked --package rubin-squarebot --only-group=build
+          --format=requirements-txt
+          --output-file="${RUNNER_TEMP}/build-constraints.txt"
+
       # rubin-squarebot is a uv workspace member, so build it by name from the
       # workspace root. uv writes a workspace member's artifacts to the root
       # dist/, so this can't use the build-and-publish-to-pypi action with
@@ -246,7 +258,8 @@ jobs:
         run: |
           SOURCE_DATE_EPOCH="$(git log -1 --pretty=%ct)"
           export SOURCE_DATE_EPOCH
-          uv build --no-sources --package rubin-squarebot
+          uv build --no-sources --package rubin-squarebot --require-hashes \
+            --build-constraints="${RUNNER_TEMP}/build-constraints.txt"
 
       # The pypi-publish job waits for approval of the pypi environment, so
       # the artifact has to outlive that wait.

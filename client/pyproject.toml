@@ -31,12 +31,25 @@ Homepage = "https://github.com/lsst-sqre/squarebot"
 Source = "https://github.com/lsst-sqre/squarebot"
 
 [build-system]
+# Keep in sync with the "build" dependency group below, which pins these
+# requirements in uv.lock for the release build.
 requires = ["setuptools>=61", "wheel", "setuptools_scm[toml]>=6.2"]
 build-backend = "setuptools.build_meta"
 
 [dependency-groups]
 dev = [
     "pytest",
+]
+build = [
+    # The requirements of [build-system] above, repeated here so that the
+    # workspace's uv.lock pins them with hashes. The group serves the build
+    # of rubin-squarebot, the package that is published to PyPI: the release
+    # build in GitHub Actions (the test-package job) and nox -s packaging
+    # accept only the versions pinned here. Keep this list the same as
+    # build-system.requires.
+    "setuptools>=61",
+    "wheel",
+    "setuptools_scm[toml]>=6.2",
 ]
 
 [tool.setuptools.packages.find]

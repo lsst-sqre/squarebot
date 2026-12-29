@@ -200,11 +200,25 @@ def docs_linkcheck(session: nox.Session) -> None:
 def packaging(session: nox.Session) -> None:
     """Build the rubin-squarebot PyPI package and check it.
 
-    The build command and the checks are the ones that the ``test-package``
-    job in GitHub Actions runs.
+    The build and the checks are the ones that the ``test-package`` job in
+    GitHub Actions runs for a release. The build accepts only the build tools
+    that uv.lock pins through the ``build`` dependency group of the client
+    package.
     """
     if Path("dist").exists():
         shutil.rmtree("dist")
+    constraints = Path(session.create_tmp()) / "build-constraints.txt"
+    session.run(
+        "uv",
+        "export",
+        "--locked",
+        "--package=rubin-squarebot",
+        "--only-group=build",
+        "--format=requirements-txt",
+        f"--output-file={constraints}",
+        external=True,
+        silent=True,
+    )
     # Date the files in the wheel by the commit, as the test-package job does.
     commit_time = session.run(
         "git", "log", "-1", "--pretty=%ct", external=True, silent=True
@@ -214,6 +228,8 @@ def packaging(session: nox.Session) -> None:
         "build",
         "--no-sources",
         "--package=rubin-squarebot",
+        "--require-hashes",
+        f"--build-constraints={constraints}",
         external=True,
         env={"SOURCE_DATE_EPOCH": commit_time.strip()} if commit_time else {},
     )
