@@ -23,7 +23,7 @@ UV_COOLDOWN_EXEMPT = documenteer safir safir-logging
 
 # Updates every package in uv.lock and every prek hook to the newest release
 # that is at least seven days old. This is the same wait as the cooldown of
-# the Dependabot "uv" updates in .github/dependabot.yml.
+# the Dependabot "uv" and "pre-commit" updates in .github/dependabot.yml.
 #
 # The first "uv lock" records the seven-day cutoff in uv.lock. With that
 # record, "uv lock --check", "uv sync --locked" and "uv export --locked" fail

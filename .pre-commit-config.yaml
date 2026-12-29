@@ -1,6 +1,6 @@
 # Each hook repository is pinned to a commit, because a tag can be moved.
-# The "frozen" comment names the tag of that commit. "make update-deps"
-# updates the commit and the comment together.
+# The "frozen" comment names the tag of that commit. Dependabot and
+# "make update-deps" update the commit and the comment together.
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
