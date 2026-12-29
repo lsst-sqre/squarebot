@@ -35,6 +35,10 @@ UV_COOLDOWN_EXEMPT = documenteer safir safir-logging
 # take a newer release of one package, run "uv lock --upgrade-package <name>"
 # after this target.
 #
+# "--freeze" keeps each prek hook pinned to a commit in
+# .pre-commit-config.yaml. Without it, "prek autoupdate" replaces the commits
+# with tags.
+#
 # scripts/update-uv-version.sh applies the same cutoff, so UV_VERSION in the
 # workflows and the uv image in the Dockerfile get the uv release that
 # uv.lock pins.
@@ -43,7 +47,7 @@ update-deps:
 	uv lock --upgrade --exclude-newer "7 days" \
 	    $(foreach pkg,$(UV_COOLDOWN_EXEMPT),--exclude-newer-package $(pkg)=false)
 	uv lock
-	uv run --only-group=lint prek autoupdate --cooldown-days 7
+	uv run --only-group=lint prek autoupdate --freeze --cooldown-days 7
 	./scripts/update-uv-version.sh
 
 .PHONY: lint
