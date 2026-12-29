@@ -78,7 +78,8 @@ addition to the above) when you change `client/`.
 
 The `Makefile` wraps the same commands for interactive use:
 `make init` (sync `--all-groups` + install hooks), `make update-deps`
-(`uv lock --upgrade` + `pre-commit autoupdate` + pin sync),
+(`uv lock --upgrade` + `prek autoupdate --freeze`, both taking releases
+that are at least seven days old, + uv pin sync),
 `make lint` / `make typing` / `make test` / `make run`.
 
 <!-- stoker-onboarded-from: builtin:default

@@ -3,7 +3,7 @@ help:
 	@echo "Make targets for Squarebot:"
 	@echo "make init - Set up dev environment"
 	@echo "make update - Update pinned dependencies and run make init"
-	@echo "make update-deps - Update pinned dependencies"
+	@echo "make update-deps - Update pinned dependencies and hooks (releases at least 7 days old)"
 	@echo "make lint - Lint the code with prek"
 	@echo "make typing - Run mypy"
 	@echo "make test - Run the test suite (requires Docker for Kafka)"

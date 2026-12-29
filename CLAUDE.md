@@ -25,8 +25,9 @@ image and the client package.
 - Python 3.14 (`.python-version`), managed with **uv**.
 - `make init` — sync all dependency groups from the frozen `uv.lock` and install
   pre-commit hooks.
-- `make update-deps` / `make update` — upgrade the lock + pre-commit hooks (and
-  the pinned uv version via `scripts/update-uv-version.sh`).
+- `make update-deps` / `make update` — upgrade the lock and the hooks to the
+  newest releases that are at least seven days old, and sync the pinned uv
+  version via `scripts/update-uv-version.sh` (see "Dependency updates" below).
 - **Docker must be running** for the test suite — tests start their own Kafka
   broker via testcontainers (there is no `kafka-compose.yaml`).
 
@@ -77,10 +78,11 @@ run via `uv run --only-group=nox nox` — **there is no bare `nox` on PATH.** Th
   config, `target-version = "py314"`) extended by `[tool.ruff]` in
   `pyproject.toml`. Per-file ignores exist for `noxfile.py`,
   `src/squarebot/handlers/**` (FastAPI handlers skip docstrings), and `tests/**`.
-- **pre-commit:** plain `pre-commit` (virtualenv backend). `pre-commit-uv` is
-  **intentionally omitted** on Python 3.14 — its uv-created hook venvs fail
-  pre-commit's health check; revisit once it supports 3.14. Hooks include
-  `ruff-check`, pre-commit-hooks v6, and `uv-lock`.
+- **Hooks:** prek runs the hooks in `.pre-commit-config.yaml` (`ruff-check`,
+  `ruff-format`, pre-commit-hooks v6, and `uv-lock`). Each hook repository is
+  pinned to a commit SHA with a `# frozen: <tag>` comment. Update the pins
+  with `make update-deps` (`prek autoupdate --freeze --cooldown-days 7`);
+  **never run a plain `prek autoupdate`**, which puts tags back.
 - **Typing:** mypy in strict mode with the pydantic plugin;
   `mypy_path = ["src", "client/src"]`.
 - **Docker:** uv-based multi-stage build on `python:3.14-slim-bookworm`
@@ -96,8 +98,23 @@ run via `uv run --only-group=nox nox` — **there is no bare `nox` on PATH.** Th
   identical to `[build-system] requires` in the same file** and run `uv lock`
   after changing either; a build requirement that isn't pinned fails the
   build. The root `packaging` group pins `check-wheel-contents` and `twine`,
-  which check the built sdist and wheel. All of these pins move only with
-  `make update-deps`.
+  which check the built sdist and wheel. These pins move with
+  `make update-deps` and with Dependabot's `uv` updates.
+- **Dependency updates:** Dependabot opens monthly grouped pull requests for
+  the GitHub Actions, the Docker base image, `uv` (the dependencies that
+  `pyproject.toml` names, together with `uv.lock`) and `pre-commit` (the hook
+  pins). The `uv` and `pre-commit` updates wait seven days before they take a
+  release, and so does `make update-deps`, except for the packages in
+  `UV_COOLDOWN_EXEMPT` in the `Makefile` (the ones Rubin publishes). A
+  package that is only in `uv.lock` moves with `make update-deps` or a
+  Dependabot security update. `UV_VERSION` in the workflows and the uv image
+  in the `Dockerfile` move **only** with `make update-deps`; nothing compares
+  them with the `uv` pin in `uv.lock` or the `uv-lock` hook, which Dependabot
+  can raise on its own. `make update-deps` moves a locked release that is
+  less than seven days old back to an older one unless the package is exempt;
+  `uv lock --upgrade-package <name>` takes it again. Don't set
+  `exclude-newer` under `[tool.uv]`: it would also apply to Dependabot's uv
+  runs.
 - **Changelog:** scriv fragments under `changelog.d/`.
 
 ## Validation reference
