@@ -38,13 +38,12 @@ CI's responsibility, not the in-iteration gate.)
 
 ## Lint
 
-- `lint_touched`: `uv run --only-group=lint pre-commit run --files {files}`
+- `lint_touched`: `uv run --only-group=lint prek run --files {files}`
 - `lint_all`: `uv run --only-group=nox nox -s lint`
-  (equivalently `uv run --only-group=lint pre-commit run --all-files`)
+  (equivalently `uv run --only-group=lint prek run --all-files`)
 
-Note: `pre-commit-uv` is intentionally omitted on Python 3.14 (its
-uv-created hook venvs fail pre-commit's health check); plain `pre-commit`
-on the virtualenv backend is used. Do not add `pre-commit-uv`.
+Note: prek runs the hooks in `.pre-commit-config.yaml`. The `lint`
+dependency group holds prek only; `pre-commit` is not installed.
 
 ## Typing
 

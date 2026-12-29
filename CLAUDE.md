@@ -24,7 +24,7 @@ image and the client package.
 
 - Python 3.14 (`.python-version`), managed with **uv**.
 - `make init` — sync all dependency groups from the frozen `uv.lock` and install
-  pre-commit hooks.
+  the Git hooks with prek.
 - `make update-deps` / `make update` — upgrade the lock and the hooks to the
   newest releases that are at least seven days old, and sync the pinned uv
   version via `scripts/update-uv-version.sh` (see "Dependency updates" below).
@@ -41,8 +41,8 @@ run via `uv run --only-group=nox nox` — **there is no bare `nox` on PATH.** Th
   testcontainers KRaft Kafka broker (needs Docker).
 - `uv run --only-group=nox nox -s client_test` — client suite (run when you
   touch `client/`).
-- `make lint` / `uv run --only-group=lint pre-commit run --all-files` — ruff and
-  other pre-commit hooks.
+- `make lint` / `uv run --only-group=lint prek run --all-files` — ruff and
+  the other hooks in `.pre-commit-config.yaml`.
 - `make typing` / `uv run --only-group=nox nox -s typing` — mypy (strict).
 - `uv run --only-group=nox nox -s docs` — build the Sphinx docs incl. OpenAPI.
 - `uv run --only-group=nox nox -s packaging` — build the `rubin-squarebot`

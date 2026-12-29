@@ -41,7 +41,7 @@ Set up the development environment, which installs both packages and all depende
 
    make init
 
-``make init`` runs ``uv sync --frozen --all-groups`` to create the :file:`.venv` virtual environment and ``pre-commit install`` to set up the Git hooks.
+``make init`` runs ``uv sync --frozen --all-groups`` to create the :file:`.venv` virtual environment and ``prek install`` to set up the Git hooks.
 Activate the environment in any shell where you want the ``nox``, ``mypy``, and other tools on your path:
 
 .. code-block:: sh
@@ -54,6 +54,7 @@ Pre-commit hooks
 ================
 
 The pre-commit hooks ensure that files are valid and properly formatted.
+prek runs the hooks that are listed in :file:`.pre-commit-config.yaml`.
 The hooks are automatically installed by running :command:`make init`.
 
 When these hooks fail, your Git commit will be aborted.

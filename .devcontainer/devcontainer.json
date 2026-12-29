@@ -26,7 +26,7 @@
   "privileged": true,
   // One-time setup: sync the dev environment from the committed uv.lock with
   // all dependency groups and install the pre-commit hooks. `make init` runs
-  // `uv sync --frozen --all-groups` followed by `pre-commit install`; uv is
+  // `uv sync --frozen --all-groups` followed by `prek install`; uv is
   // provided by the dev container image (see Dockerfile).
   "postCreateCommand": "make init",
   "customizations": {
