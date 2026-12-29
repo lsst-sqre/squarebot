@@ -216,7 +216,8 @@ jobs:
   # problem shows up on the pull request. On a release, the artifact stored
   # here is what the pypi-publish job uploads: the release is not built a
   # second time. The build runs the project's build backend, so this job holds
-  # only a read-only token.
+  # only a read-only token, and it restores no caches, so the distribution is
+  # always built from freshly downloaded packages.
   test-package:
     name: Test PyPI package build
     runs-on: ubuntu-latest
@@ -230,6 +231,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          enable-cache: false
           version: ${{ env.UV_VERSION }}
 
       # The build tools (setuptools, setuptools_scm, wheel and what they
