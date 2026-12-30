@@ -7,13 +7,10 @@
 
 name: Periodic CI
 
-env:
-  # Current supported uv version. The uv documentation recommends pinning
-  # this. "make update-deps" sets it to the uv release that uv.lock and the
-  # uv-lock hook in .pre-commit-config.yaml then use. Dependabot can move the
-  # uv in uv.lock and the hook on its own; this value then stays behind until
-  # the next "make update-deps". No job compares the versions.
-  UV_VERSION: "0.13.13"
+# Every job installs the uv release that uv.lock pins, through the
+# "version-file" input of setup-uv. A new uv release reaches the jobs only
+# through a change to uv.lock: "make update-deps" or a Dependabot "uv" pull
+# request.
 
 "on":
   schedule:
@@ -36,7 +33,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: ${{ env.UV_VERSION }}
+          version-file: uv.lock
 
       - name: Update dependencies
         run: make update-deps

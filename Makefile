@@ -47,9 +47,9 @@ PREK_EXCLUDE_TAGS = '*-{alpha,beta,rc}*' '*[0-9]{a,b,rc}[0-9]*' '*.dev[0-9]*'
 # The "--exclude-tag" options keep the hooks off pre-release tags. Without
 # them, "prek autoupdate" takes a pre-release when it is the newest tag.
 #
-# scripts/update-uv-version.sh applies the same cutoff, so UV_VERSION in the
-# workflows and the uv image in the Dockerfile get the uv release that
-# uv.lock pins.
+# scripts/update-uv-version.sh sets the uv image in the Dockerfile to the uv
+# release that uv.lock pins. The workflows read their uv version from
+# uv.lock.
 .PHONY: update-deps
 update-deps:
 	uv lock --upgrade --exclude-newer "7 days" \

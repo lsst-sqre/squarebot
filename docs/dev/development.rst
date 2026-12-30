@@ -249,8 +249,9 @@ Because of the wait, a package whose locked release is less than seven days old 
 This can happen to a release that a Dependabot security update has just locked.
 To take the newer release of that package again, run ``uv lock --upgrade-package <name>`` after ``make update-deps``.
 
-The command also sets the uv version that the GitHub Actions workflows (``UV_VERSION``) and the :file:`Dockerfile` install to the uv release that :file:`uv.lock` pins.
-Nothing else changes those two, so the workflows and the image build use a new uv release only after a pull request made with ``make update-deps``.
+The GitHub Actions workflows install the uv release that :file:`uv.lock` pins, so they use a new uv release as soon as :file:`uv.lock` changes.
+The command also sets the uv image in the :file:`Dockerfile` to that release (:file:`scripts/update-uv-version.sh`).
+Nothing else changes the image, so the image build uses a new uv release only after a pull request made with ``make update-deps``.
 A new release of a build tool is used to build a release only after it has gone through a pull request that updates :file:`uv.lock`.
 
 Hook pins
@@ -286,9 +287,9 @@ Dependabot doesn't update these:
 
 - A package that is only in :file:`uv.lock`, and not named in :file:`pyproject.toml`.
   It changes with ``make update-deps`` or with a Dependabot security update, which doesn't wait seven days.
-- ``UV_VERSION`` in the workflows and the uv image in the :file:`Dockerfile`.
-  A Dependabot pull request can raise the ``uv`` pin in :file:`uv.lock`, or the version of the ``uv-lock`` hook, past the uv version that the workflows install.
-  Nothing compares these versions, and the next ``make update-deps`` updates all of them.
+- The uv image in the :file:`Dockerfile`.
+  A Dependabot pull request can raise the ``uv`` pin in :file:`uv.lock`, which the workflows then install, or the version of the ``uv-lock`` hook, past the uv release in the image.
+  Nothing compares these versions, and the next ``make update-deps`` brings them to the same release.
 
 Building documentation
 ======================
