@@ -279,7 +279,8 @@ Dependabot opens a grouped pull request each month for each of:
 - the dependencies that :file:`pyproject.toml` names, which it updates together with :file:`uv.lock` (the ``uv`` updates);
 - the hooks in :file:`.pre-commit-config.yaml`, where it updates the commit and the comment of each pin together (the ``pre-commit`` updates).
 
-The ``uv`` and ``pre-commit`` updates wait seven days before they take a release, like ``make update-deps``.
+Each of these updates waits seven days before it takes a release, like ``make update-deps``.
+Dependabot security updates don't wait.
 
 Dependabot doesn't update these:
 

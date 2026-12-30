@@ -105,7 +105,7 @@ run via `uv run --only-group=nox nox` — **there is no bare `nox` on PATH.** Th
 - **Dependency updates:** Dependabot opens monthly grouped pull requests for
   the GitHub Actions, the Docker base image, `uv` (the dependencies that
   `pyproject.toml` names, together with `uv.lock`) and `pre-commit` (the hook
-  pins). The `uv` and `pre-commit` updates wait seven days before they take a
+  pins). Each of these updates waits seven days before it takes a
   release, and so does `make update-deps`, except for the packages in
   `UV_COOLDOWN_EXEMPT` in the `Makefile` (the ones Rubin publishes). A
   package that is only in `uv.lock` moves with `make update-deps` or a
