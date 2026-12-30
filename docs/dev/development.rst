@@ -264,6 +264,8 @@ Each hook repository in :file:`.pre-commit-config.yaml` is pinned to a commit, a
 
 ``make update-deps`` runs ``prek autoupdate --freeze --cooldown-days 7``, which moves each hook to its newest tag that is at least seven days old and updates the commit and the comment together.
 Don't run ``prek autoupdate`` without ``--freeze``, because it replaces the commits with tags.
+The command also passes the tag patterns in the ``PREK_EXCLUDE_TAGS`` variable of the :file:`Makefile` as ``--exclude-tag`` options, so that a hook doesn't move to a pre-release tag such as ``v4.0.0-alpha.8`` or ``10.0.0b4``.
+Without those options, ``prek autoupdate`` takes a pre-release when it is the newest tag.
 The pin protects against a tag that is moved in the hook repository.
 A pinned hook still installs its tool from PyPI.
 

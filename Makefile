@@ -21,6 +21,11 @@ update: update-deps init
 # of these right away, without the seven-day wait.
 UV_COOLDOWN_EXEMPT = documenteer safir safir-logging
 
+# Tag patterns for pre-releases, such as v4.0.0-alpha.8, 10.0.0b4, 1.0rc1 and
+# 1.0.dev1. "make update-deps" does not move a prek hook to a tag that
+# matches one of these patterns.
+PREK_EXCLUDE_TAGS = '*-{alpha,beta,rc}*' '*[0-9]{a,b,rc}[0-9]*' '*.dev[0-9]*'
+
 # Updates every package in uv.lock and every prek hook to the newest release
 # that is at least seven days old. This is the same wait as the cooldown of
 # the Dependabot "uv" and "pre-commit" updates in .github/dependabot.yml.
@@ -39,6 +44,9 @@ UV_COOLDOWN_EXEMPT = documenteer safir safir-logging
 # .pre-commit-config.yaml. Without it, "prek autoupdate" replaces the commits
 # with tags.
 #
+# The "--exclude-tag" options keep the hooks off pre-release tags. Without
+# them, "prek autoupdate" takes a pre-release when it is the newest tag.
+#
 # scripts/update-uv-version.sh applies the same cutoff, so UV_VERSION in the
 # workflows and the uv image in the Dockerfile get the uv release that
 # uv.lock pins.
@@ -47,7 +55,8 @@ update-deps:
 	uv lock --upgrade --exclude-newer "7 days" \
 	    $(foreach pkg,$(UV_COOLDOWN_EXEMPT),--exclude-newer-package $(pkg)=false)
 	uv lock
-	uv run --only-group=lint prek autoupdate --freeze --cooldown-days 7
+	uv run --only-group=lint prek autoupdate --freeze --cooldown-days 7 \
+	    $(foreach tag,$(PREK_EXCLUDE_TAGS),--exclude-tag $(tag))
 	./scripts/update-uv-version.sh
 
 .PHONY: lint

@@ -81,8 +81,10 @@ run via `uv run --only-group=nox nox` — **there is no bare `nox` on PATH.** Th
 - **Hooks:** prek runs the hooks in `.pre-commit-config.yaml` (`ruff-check`,
   `ruff-format`, pre-commit-hooks v6, and `uv-lock`). Each hook repository is
   pinned to a commit SHA with a `# frozen: <tag>` comment. Update the pins
-  with `make update-deps` (`prek autoupdate --freeze --cooldown-days 7`);
-  **never run a plain `prek autoupdate`**, which puts tags back.
+  with `make update-deps` (`prek autoupdate --freeze --cooldown-days 7`, with
+  the `--exclude-tag` patterns in `PREK_EXCLUDE_TAGS` that skip pre-release
+  tags); **never run a plain `prek autoupdate`**, which puts tags back and
+  takes pre-releases.
 - **Typing:** mypy in strict mode with the pydantic plugin;
   `mypy_path = ["src", "client/src"]`.
 - **Docker:** uv-based multi-stage build on `python:3.14-slim-bookworm`
