@@ -6,7 +6,8 @@ This page gives an overview of how Squarebot releases are made.
 This information is only useful for maintainers.
 
 Squarebot's releases are largely automated through GitHub Actions (see the `ci.yaml`_ workflow file for details).
-When a semantic version tag is pushed to GitHub, Squarebot Docker images are published on `GitHub Container Registry <https://github.com/orgs/lsst-sqre/packages?repo_name=squarebot>`__ and the client-side models library is published to PyPI as `rubin-squarebot`_.
+When a GitHub release is published for a semantic version tag, Squarebot Docker images are published on `GitHub Container Registry <https://github.com/orgs/lsst-sqre/packages?repo_name=squarebot>`__ and the client-side models library is published to PyPI as `rubin-squarebot`_.
+The upload to PyPI waits for a maintainer to approve it (see :ref:`release-approve-pypi`).
 Both the Docker image and the client share a single release tag (versioning is unified via setuptools_scm_).
 
 .. _`ci.yaml`: https://github.com/lsst-sqre/squarebot/blob/main/.github/workflows/ci.yaml
@@ -74,7 +75,9 @@ In particular, **don't** prefix the tag with ``v``.
 
 .. _setuptools_scm: https://github.com/pypa/setuptools-scm
 
-The `ci.yaml`_ GitHub Actions workflow publishes the Docker image to the GitHub Container Registry and the ``rubin-squarebot`` client to PyPI.
+Version tags are protected: once a version tag is pushed, it can't be moved or deleted.
+Check that the tag is on the right commit before pushing it.
+If a version tag is pushed by mistake, the remedy is to release the next version.
 
 3. Create a GitHub release
 --------------------------
@@ -85,6 +88,29 @@ The release title should be the same as the version number.
 Start the description of the release by using the :guilabel:`Generate release notes` button to include the GitHub-generated summary of pull requests.
 Then, above that, paste the contents of the :file:`CHANGELOG.md` entry for this release, without the initial heading specifying the version number and date.
 Adjust the heading depth of the subsections to use ``##`` instead of ``###`` to match the pull request summary.
+
+Publishing the GitHub release starts the `ci.yaml`_ GitHub Actions workflow, which publishes the Docker image to the GitHub Container Registry and the ``rubin-squarebot`` client to PyPI.
+Releases are immutable: once the release is published, its tag and assets can't be changed.
+
+.. _release-approve-pypi:
+
+4. Approve the PyPI upload
+--------------------------
+
+The :guilabel:`Upload release to PyPI` job of the `ci.yaml`_ workflow runs in the ``pypi`` environment, which requires approval from one of the environment's reviewers.
+The job uploads the package that the :guilabel:`Test PyPI package build` job built in the same workflow run.
+
+Open the workflow run for the release, select :guilabel:`Review deployments`, and approve the deployment to ``pypi``.
+The ``pypi`` environment only accepts deployments from version tags.
+The Docker image doesn't wait for this approval.
+
+The :guilabel:`Test PyPI package build` job builds the package with the build tools pinned in :file:`uv.lock` and then checks the sdist and wheel (see :ref:`dev-packaging`).
+If the build or one of the checks fails, the :guilabel:`Upload release to PyPI` job is skipped: there is no deployment to approve and nothing is uploaded to PyPI.
+The Docker image doesn't depend on the package build and is still published.
+
+If the failure has nothing to do with the package itself, such as a package download that failed, re-run the failed job.
+Otherwise, fix the problem on ``main`` and release the next version, since the tag of the failed release can't be moved.
+The same job runs on every pull request and on every push to ``main``, so a problem with the package normally shows up before a release is tagged.
 
 .. _backport-release:
 

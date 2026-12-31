@@ -41,7 +41,7 @@ Set up the development environment, which installs both packages and all depende
 
    make init
 
-``make init`` runs ``uv sync --frozen --all-groups`` to create the :file:`.venv` virtual environment and ``pre-commit install`` to set up the Git hooks.
+``make init`` runs ``uv sync --frozen --all-groups`` to create the :file:`.venv` virtual environment and ``prek install`` to set up the Git hooks.
 Activate the environment in any shell where you want the ``nox``, ``mypy``, and other tools on your path:
 
 .. code-block:: sh
@@ -54,6 +54,7 @@ Pre-commit hooks
 ================
 
 The pre-commit hooks ensure that files are valid and properly formatted.
+prek runs the hooks that are listed in :file:`.pre-commit-config.yaml`.
 The hooks are automatically installed by running :command:`make init`.
 
 When these hooks fail, your Git commit will be aborted.
@@ -182,19 +183,153 @@ To see a listing of specific nox sessions, run:
 
          uv run --only-group=nox nox --list
 
+.. _dev-packaging:
+
+Building the client package
+===========================
+
+The ``rubin-squarebot`` client is the package that is published to PyPI.
+To build its sdist and wheel and check them, run the ``packaging`` session:
+
+.. tab-set::
+
+   .. tab-item:: In venv
+      :sync: venv
+
+      .. code-block:: sh
+
+         nox -s packaging
+
+   .. tab-item:: Without pre-installation
+      :sync: uv
+
+      .. code-block:: sh
+
+         uv run --only-group=nox nox -s packaging
+
+The session runs the same build and checks as the :guilabel:`Test PyPI package build` job of the GitHub Actions CI workflow, which builds the package that a release uploads to PyPI:
+
+- It builds the sdist and wheel into :file:`dist` with ``uv build``, which accepts only the build tools that are pinned with hashes in :file:`uv.lock`.
+- It checks the wheel with ``check-wheel-contents`` and checks the metadata and README of the sdist and wheel with ``twine check --strict``.
+
+The files in the wheel are dated by the last commit rather than by the time of the build, so building the same commit again with the same build tools gives an identical wheel.
+The sdist differs from one build to the next.
+
+The tools come from two dependency groups:
+
+- The ``build`` group in :file:`client/pyproject.toml` repeats the ``requires`` list of the ``[build-system]`` table in the same file, so that :file:`uv.lock` pins the build tools (setuptools, setuptools_scm, and wheel) and their dependencies.
+  Keep the two lists the same.
+  If you change ``build-system.requires``, make the same change in the ``build`` group and run ``uv lock``.
+  The build fails if it needs a package that the ``build`` group doesn't pin.
+- The ``packaging`` group in the root :file:`pyproject.toml` provides ``check-wheel-contents`` and ``twine``.
+
+Both groups are pinned in :file:`uv.lock`, so their versions change only when the locked dependencies are updated (see :ref:`dev-update-deps`).
+
 .. _dev-update-deps:
 
 Updating dependencies
 =====================
 
-Pinned dependencies live in the root :file:`uv.lock`.
-To upgrade the locked dependencies and the pre-commit hooks, run:
+Pinned dependencies live in the root :file:`uv.lock`, and the hooks are pinned in :file:`.pre-commit-config.yaml`.
+To upgrade the locked dependencies and the hooks, run:
 
 .. code-block:: sh
 
    make update-deps
 
 To upgrade the dependencies and re-sync your local environment in one step, run ``make update`` (which runs ``make update-deps`` followed by ``make init``).
+
+``make update-deps`` updates every pin in :file:`uv.lock`, including the build tools and package checks used to build the client package (see :ref:`dev-packaging`), and every hook.
+It takes the newest release that is at least seven days old.
+The packages that Rubin Observatory publishes are exempt from this wait, so the command takes their newest release.
+They are listed in the ``UV_COOLDOWN_EXEMPT`` variable in the :file:`Makefile`: documenteer, safir, and safir-logging.
+To exempt another package for good, add its name to that variable.
+To exempt a package for a short time, see :ref:`dev-update-deps-exemption`.
+
+The GitHub Actions workflows install the uv release that :file:`uv.lock` pins, so they use a new uv release as soon as :file:`uv.lock` changes.
+The command also sets the uv image in the :file:`Dockerfile` to that release (:file:`scripts/update-uv-version.sh`).
+Nothing else changes the image, so the image build uses a new uv release only after a pull request made with ``make update-deps``.
+A new release of a build tool is used to build a release only after it has gone through a pull request that updates :file:`uv.lock`.
+
+.. _dev-update-deps-exemption:
+
+When the wait blocks a release you need
+---------------------------------------
+
+``make update-deps`` can't take a release that is less than seven days old unless the package is exempt.
+You see that in two ways:
+
+- A :file:`pyproject.toml` requires such a release, because you or a Dependabot security update raised a requirement.
+  ``make update-deps`` stops with "No solution found", and the Periodic CI workflow, which runs ``make update-deps`` before its tests, fails, until the release is seven days old.
+- :file:`uv.lock` holds such a release and no :file:`pyproject.toml` requires it, for example after a Dependabot security update of a package that only the lock names.
+  ``make update-deps`` moves the package back to an older release.
+  To take the newer release again once, run ``uv lock --upgrade-package <name>`` after ``make update-deps``.
+
+To keep the release, exempt the package for now and pin it, in one commit:
+
+#. In the :file:`Makefile`, below the ``UV_COOLDOWN_EXEMPT`` list:
+
+   .. code-block:: make
+
+      # Temporary: example-package 1.2.3 (released 2027-01-05).
+      # Remove with its constraint in pyproject.toml after 2027-01-12:
+      # https://github.com/lsst-sqre/squarebot/issues/<number>
+      UV_COOLDOWN_EXEMPT += example-package
+
+#. In the root :file:`pyproject.toml`, add a ``[tool.uv]`` table.
+   The repository is a uv workspace, and uv reads the constraints of the workspace root only, so the pin doesn't go in :file:`client/pyproject.toml`.
+
+   .. code-block:: toml
+
+      [tool.uv]
+      # Temporary: see UV_COOLDOWN_EXEMPT in the Makefile.
+      constraint-dependencies = ["example-package==1.2.3"]
+
+   The pin is needed.
+   An exempt package gets its newest release with no wait, so without the pin a later ``make update-deps`` could take a release that is newer than the one you checked.
+
+#. Open an issue to remove both, and link it in the :file:`Makefile` comment.
+
+Then run ``make update-deps`` again (or ``uv lock``, to change nothing else), which records the constraint in :file:`uv.lock`, and include :file:`uv.lock` in the commit.
+
+When the release is seven days old, delete the ``+=`` line, the constraint and their comments, and run ``make update-deps``.
+
+Hook pins
+---------
+
+Each hook repository in :file:`.pre-commit-config.yaml` is pinned to a commit, and a comment names the tag of that commit:
+
+.. code-block:: yaml
+
+   rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
+
+``make update-deps`` runs ``prek autoupdate --freeze --cooldown-days 7``, which moves each hook to its newest tag that is at least seven days old and updates the commit and the comment together.
+Don't run ``prek autoupdate`` without ``--freeze``, because it replaces the commits with tags.
+The command also passes the tag patterns in the ``PREK_EXCLUDE_TAGS`` variable of the :file:`Makefile` as ``--exclude-tag`` options, so that a hook doesn't move to a pre-release tag such as ``v4.0.0-alpha.8`` or ``10.0.0b4``.
+Without those options, ``prek autoupdate`` takes a pre-release when it is the newest tag.
+The pin protects against a tag that is moved in the hook repository.
+A pinned hook still installs its tool from PyPI.
+
+Dependabot
+----------
+
+Dependabot opens a grouped pull request each month for each of:
+
+- the GitHub Actions;
+- the Docker base image;
+- the dependencies that :file:`pyproject.toml` names, which it updates together with :file:`uv.lock` (the ``uv`` updates);
+- the hooks in :file:`.pre-commit-config.yaml`, where it updates the commit and the comment of each pin together (the ``pre-commit`` updates).
+
+Each of these updates waits seven days before it takes a release, like ``make update-deps``.
+Dependabot security updates don't wait.
+
+Dependabot doesn't update these:
+
+- A package that is only in :file:`uv.lock`, and not named in :file:`pyproject.toml`.
+  It changes with ``make update-deps`` or with a Dependabot security update, which doesn't wait seven days.
+- The uv image in the :file:`Dockerfile`.
+  A Dependabot pull request can raise the ``uv`` pin in :file:`uv.lock`, which the workflows then install, or the version of the ``uv-lock`` hook, past the uv release in the image.
+  Nothing compares these versions, and the next ``make update-deps`` brings them to the same release.
 
 Building documentation
 ======================

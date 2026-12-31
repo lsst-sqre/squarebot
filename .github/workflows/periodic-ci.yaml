@@ -1,20 +1,24 @@
 # This is a separate run of the Python test suite that runs from a schedule,
-# doesn't cache the nox environment, and updates pinned dependencies first.
-# The purpose is to test compatibility with the latest versions of
-# dependencies.
+# doesn't cache the nox environment, and updates pinned dependencies first
+# with "make update-deps". The purpose is to test compatibility with new
+# releases of dependencies. That target takes the newest release that is at
+# least seven days old, and the newest release of the packages listed in
+# UV_COOLDOWN_EXEMPT in the Makefile.
 
 name: Periodic CI
 
-env:
-  # Current supported uv version. The uv documentation recommends pinning
-  # this. The version should match the version used in .pre-commit-config.yaml
-  # and frozen in uv.lock. It is updated by make update-deps.
-  UV_VERSION: "0.13.13"
+# Every job installs the uv release that uv.lock pins, through the
+# "version-file" input of setup-uv. A new uv release reaches the jobs only
+# through a change to uv.lock: "make update-deps" or a Dependabot "uv" pull
+# request.
 
 "on":
   schedule:
     - cron: "0 12 * * 1"
   workflow_dispatch: {}
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -22,12 +26,14 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v10.3.3
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: ${{ env.UV_VERSION }}
+          version-file: uv.lock
 
       - name: Update dependencies
         run: make update-deps
@@ -39,7 +45,7 @@ jobs:
 
       - name: Report status
         if: always()
-        uses: ravsamhq/notify-slack-action@v2
+        uses: ravsamhq/notify-slack-action@be814b201e233b2dc673608aa46e5447c8ab13f2 # 2.5.0
         with:
           status: ${{ job.status }}
           notify_when: "failure"

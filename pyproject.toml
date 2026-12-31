@@ -68,6 +68,12 @@ docs = [
     "documenteer[guide]==2.5.0b4",
     "autodoc_pydantic",
 ]
+packaging = [
+    # Checks on the built rubin-squarebot sdist and wheel (nox -s packaging
+    # and the test-package job in GitHub Actions), pinned through uv.lock.
+    "check-wheel-contents",
+    "twine",
+]
 
 # The repo is a uv workspace: the published rubin-squarebot client is the lone
 # member and the server depends on it via the workspace. Versioning stays

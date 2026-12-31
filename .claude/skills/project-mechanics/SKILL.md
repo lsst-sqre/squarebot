@@ -38,13 +38,12 @@ CI's responsibility, not the in-iteration gate.)
 
 ## Lint
 
-- `lint_touched`: `uv run --only-group=lint pre-commit run --files {files}`
+- `lint_touched`: `uv run --only-group=lint prek run --files {files}`
 - `lint_all`: `uv run --only-group=nox nox -s lint`
-  (equivalently `uv run --only-group=lint pre-commit run --all-files`)
+  (equivalently `uv run --only-group=lint prek run --all-files`)
 
-Note: `pre-commit-uv` is intentionally omitted on Python 3.14 (its
-uv-created hook venvs fail pre-commit's health check); plain `pre-commit`
-on the virtualenv backend is used. Do not add `pre-commit-uv`.
+Note: prek runs the hooks in `.pre-commit-config.yaml`. The `lint`
+dependency group holds prek only; `pre-commit` is not installed.
 
 ## Typing
 
@@ -78,8 +77,11 @@ addition to the above) when you change `client/`.
 
 The `Makefile` wraps the same commands for interactive use:
 `make init` (sync `--all-groups` + install hooks), `make update-deps`
-(`uv lock --upgrade` + `pre-commit autoupdate` + pin sync),
+(`uv lock --upgrade` + `prek autoupdate --freeze`, both taking releases
+that are at least seven days old, + uv pin sync),
 `make lint` / `make typing` / `make test` / `make run`.
+When that seven-day wait blocks a release you need, follow "When the wait
+blocks a release you need" in `docs/dev/development.rst`.
 
 <!-- stoker-onboarded-from: builtin:default
      prompt-hash: 348ec538f8f7f6fa42da3569d855eab629174668ef28ea225f8b37511daac9d4

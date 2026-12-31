@@ -4,7 +4,9 @@ import json
 import logging
 import os
 import re
+import shutil
 import subprocess
+from pathlib import Path
 
 import nox
 from nox_uv import session
@@ -192,6 +194,49 @@ def docs_linkcheck(session: nox.Session) -> None:
             "./_build/html",
             env=_make_env_vars(),
         )
+
+
+@session(uv_only_groups=["packaging"], uv_no_install_project=True)
+def packaging(session: nox.Session) -> None:
+    """Build the rubin-squarebot PyPI package and check it.
+
+    The build and the checks are the ones that the ``test-package`` job in
+    GitHub Actions runs for a release. The build accepts only the build tools
+    that uv.lock pins through the ``build`` dependency group of the client
+    package.
+    """
+    if Path("dist").exists():
+        shutil.rmtree("dist")
+    constraints = Path(session.create_tmp()) / "build-constraints.txt"
+    session.run(
+        "uv",
+        "export",
+        "--locked",
+        "--package=rubin-squarebot",
+        "--only-group=build",
+        "--format=requirements-txt",
+        f"--output-file={constraints}",
+        external=True,
+        silent=True,
+    )
+    # Date the files in the wheel by the commit, as the test-package job does.
+    commit_time = session.run(
+        "git", "log", "-1", "--pretty=%ct", external=True, silent=True
+    )
+    session.run(
+        "uv",
+        "build",
+        "--no-sources",
+        "--package=rubin-squarebot",
+        "--require-hashes",
+        f"--build-constraints={constraints}",
+        external=True,
+        env={"SOURCE_DATE_EPOCH": commit_time.strip()} if commit_time else {},
+    )
+    wheels = [str(p) for p in Path("dist").glob("*.whl")]
+    sdists = [str(p) for p in Path("dist").glob("*.tar.gz")]
+    session.run("check-wheel-contents", *wheels)
+    session.run("twine", "check", "--strict", *wheels, *sdists)
 
 
 @nox.session(name="scriv-create")
