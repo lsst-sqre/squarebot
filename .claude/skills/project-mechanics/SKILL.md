@@ -80,6 +80,8 @@ The `Makefile` wraps the same commands for interactive use:
 (`uv lock --upgrade` + `prek autoupdate --freeze`, both taking releases
 that are at least seven days old, + uv pin sync),
 `make lint` / `make typing` / `make test` / `make run`.
+When that seven-day wait blocks a release you need, follow "When the wait
+blocks a release you need" in `docs/dev/development.rst`.
 
 <!-- stoker-onboarded-from: builtin:default
      prompt-hash: 348ec538f8f7f6fa42da3569d855eab629174668ef28ea225f8b37511daac9d4

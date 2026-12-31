@@ -117,7 +117,10 @@ run via `uv run --only-group=nox nox` — **there is no bare `nox` on PATH.** Th
   compares it, or the `uv-lock` hook, with the `uv` pin in `uv.lock`, which
   Dependabot can raise on its own. `make update-deps` moves a locked release that is
   less than seven days old back to an older one unless the package is exempt;
-  `uv lock --upgrade-package <name>` takes it again. Don't set
+  `uv lock --upgrade-package <name>` takes it again. To keep such a release,
+  or when `make update-deps` stops with "No solution found" because a
+  `pyproject.toml` requires one, follow "When the wait blocks a release you
+  need" in `docs/dev/development.rst` (a temporary exemption). Don't set
   `exclude-newer` under `[tool.uv]`: it would also apply to Dependabot's uv
   runs.
 - **Changelog:** scriv fragments under `changelog.d/`.
